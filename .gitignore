@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Telegram sessions
+*.session
+*.session-journal
+
+# Data files (keep directory structure)
+data/results/*.xlsx
+data/results/*.csv
+data/results/*.json
+*.xlsx
+*.csv
+*.json
+
+# Environment variables
+.env
+.env.local
+config.ini
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
