@@ -1,5 +1,9 @@
 # Telegram Channel Parser Bot
 
+[Interactive study](https://danlikendy.github.io/parsing_bot_tg_project/) · The bot collects views, reactions, comments and forwards for channel reporting.
+
+These two illustrative rates use views. They cannot be interpreted as percentages of unique subscribers.
+
 Профессиональный бот для парсинга и анализа показателей Telegram каналов через API
 
 ## Возможности
