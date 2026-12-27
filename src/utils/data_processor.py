@@ -44,9 +44,10 @@ def process_reactions(reactions) -> Tuple[List[str], List[str], List[str], List[
     if reactions:
         for reaction in reactions.results:
             try:
-                count = int(reaction.count) if reaction.count else 0
-            except (ValueError, TypeError):
+                count = max(0, int(reaction.count or 0))
+            except (ValueError, TypeError, OverflowError):
                 count = 0
+            total += count
                 
             if isinstance(reaction.reaction, ReactionEmoji):
                 emoticon = reaction.reaction.emoticon
@@ -61,8 +62,6 @@ def process_reactions(reactions) -> Tuple[List[str], List[str], List[str], List[
             elif isinstance(reaction.reaction, ReactionCustomEmoji):
                 neutral.append(f"? {count}")
         
-        total = sum(int(reaction.count) if reaction.count else 0 for reaction in reactions.results)
-    
     return positive, negative, neutral, paid, int(total) if total else 0
 
 
