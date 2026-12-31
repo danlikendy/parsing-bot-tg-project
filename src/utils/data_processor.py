@@ -3,7 +3,6 @@
 """
 
 from typing import List, Dict, Tuple, Optional
-from datetime import datetime
 from telethon.tl.types import ReactionEmoji, ReactionCustomEmoji, MessageMediaPhoto
 
 try:
@@ -66,41 +65,20 @@ def process_reactions(reactions) -> Tuple[List[str], List[str], List[str], List[
 
 
 def calculate_engagement_rate(
-    views, 
-    reactions, 
-    comments, 
-    forwards, 
-    paid_reactions
-) -> float:
-    """
-    Вычисляет Engagement Rate (ER%) с учётом платных реакций
-    
-    Args:
-        views: Количество просмотров
-        reactions: Количество реакций
-        comments: Количество комментариев
-        forwards: Количество пересылок
-        paid_reactions: Количество платных реакций
-        
-    Returns:
-        Engagement Rate в процентах (округлено до 2 знаков)
+    views, reactions, comments, forwards, paid_reactions=0
+) -> Optional[float]:
+    """Events per 100 views. Paid reactions are already part of reactions.
+
+    Keep the fifth argument for existing callers reporting the paid subset.
     """
     try:
-        views_val = int(views) if views else 0
-        reactions_val = int(reactions) if reactions else 0
-        comments_val = int(comments) if comments else 0
-        forwards_val = int(forwards) if forwards else 0
-        paid_reactions_val = int(paid_reactions) if paid_reactions else 0
-        
-        if views_val > 0:
-            total_engagement = reactions_val + comments_val + forwards_val + paid_reactions_val
-            return round(total_engagement / views_val * 100, 2)
-        return 0.0
-    except (ValueError, TypeError) as e:
-        print(f"ОШИБКА В calculate_engagement_rate: {e}")
-        print(f"Типы: views={type(views)}, reactions={type(reactions)}, comments={type(comments)}, forwards={type(forwards)}, paid_reactions={type(paid_reactions)}")
-        print(f"Значения: views={views}, reactions={reactions}, comments={comments}, forwards={forwards}, paid_reactions={paid_reactions}")
-        return 0.0
+        denominator = int(views or 0)
+        counts = [int(value or 0) for value in (reactions, comments, forwards)]
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if denominator <= 0 or min(counts) < 0:
+        return None
+    return round(100 * sum(counts) / denominator, 2)
 
 
 def determine_post_type(message) -> str:
@@ -136,10 +114,11 @@ def calculate_summary_stats(messages: List[Dict]) -> Dict:
     if not messages:
         return {}
     
-    df_columns = [
-        'Просмотры', 'Реакции', 'Всего (+)', 'Всего (-)', 'Всего', 
-        'Платные', 'Комменты', 'Пересылки', 'ER%', 'Длина'
-    ]
+    measurable = [m for m in messages if (m.get("Просмотры") or 0) > 0]
+    pooled = calculate_engagement_rate(*[
+        sum(m.get(key, 0) or 0 for m in measurable)
+        for key in ("Просмотры", "Реакции", "Комменты", "Пересылки")
+    ])
     
     summary = {
         'Тип': '',
@@ -158,7 +137,7 @@ def calculate_summary_stats(messages: List[Dict]) -> Dict:
         'Платные': sum(int(p) for m in messages for p in str(m.get('Платные', '0')).split() if p.strip().isdigit()),
         'Комменты': sum(m.get('Комменты', 0) for m in messages),
         'Пересылки': sum(m.get('Пересылки', 0) for m in messages),
-        'ER%': ''
+        'ER%': pooled
     }
     
     return summary
@@ -201,7 +180,11 @@ def calculate_average_stats(messages: List[Dict]) -> Dict:
     }
     
     for field, key in numeric_fields.items():
-        if field == 'Платные':
+        if field == "ER%":
+            rates = [m["ER%"] for m in messages if m.get("ER%") is not None
+                     and (m.get("Просмотры") or 0) > 0]
+            average[field] = round(sum(rates) / len(rates), 2) if rates else None
+        elif field == 'Платные':
             paid_values = []
             for m in messages:
                 paid_str = str(m.get('Платные', '0'))
